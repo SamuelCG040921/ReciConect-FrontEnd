@@ -1,18 +1,58 @@
 import React, { useState } from 'react';
 import { Mail, Lock, Recycle, Leaf } from 'lucide-react';
+import axios from 'axios'; // Importar axios para las peticiones HTTP
+
+// La URL base de tu API. Asegúrate de que esta URL sea correcta.
+// Por ejemplo, si estás usando Laravel Valet o XAMPP, podría ser 'http://reciconnect.test/api'
+const API_BASE_URL = 'http://localhost:8000/api';
 
 interface LoginScreenProps {
-  onLogin: (email: string, password: string) => void;
+  //onLogin: (email: string, password: string) => void;
   onSwitchToRegister: () => void;
 }
 
-const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onSwitchToRegister }) => {
+const LoginScreen: React.FC<LoginScreenProps> = ({ onSwitchToRegister }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [message, setMessage] = useState(''); // Estado para mensajes de éxito o error
+  const [isLoading, setIsLoading] = useState(false); // Estado para controlar el botón de carga
 
-  const handleSubmit = (e: React.FormEvent) => {
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onLogin(email, password);
+    setMessage(''); // Limpiar mensajes anteriores
+    setIsLoading(true); // Activar el estado de carga
+
+    try {
+      // Petición POST a la ruta de login de tu API en Laravel
+      // El backend espera 'Usu_Correo' y 'Usu_Contraseña'
+      const response = await axios.post(`${API_BASE_URL}/login`, {
+        Usu_Correo: email,
+        Usu_Contraseña: password,
+      });
+
+      // Si la petición es exitosa, la API retorna un código de estado 200
+      if (response.status === 200) {
+        const { token, usuario } = response.data;
+        setMessage('¡Login exitoso! Redirigiendo...');
+        console.log('Token de autenticación:', token);
+        console.log('Datos del usuario:', usuario);
+
+      }
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        // El servidor respondió con un error (ej. 401, 422)
+        const errorMessage = error.response.data.message || 'Error desconocido al iniciar sesión.';
+        setMessage(`Error: ${errorMessage}`);
+        console.error('Detalles del error:', error.response.data);
+      } else {
+        // Error de red, el servidor no está corriendo, etc.
+        setMessage('Error de conexión. Asegúrate de que el servidor está funcionando.');
+        console.error('Error de red o desconocido:', error);
+      }
+    } finally {
+      setIsLoading(false); // Desactivar el estado de carga al terminar
+    }
   };
 
   return (
@@ -55,6 +95,15 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onSwitchToRegister }
               Accede a tu cuenta para gestionar tus recolecciones
             </p>
           </div>
+
+          {/* Mensaje de estado */}
+          {message && (
+            <div className={`p-4 rounded-lg text-center font-semibold ${
+              message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+            }`}>
+              {message}
+            </div>
+          )}
 
           <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
             <div className="space-y-4">
@@ -120,9 +169,12 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onSwitchToRegister }
             <div>
               <button
                 type="submit"
-                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-colors duration-200"
+                disabled={isLoading} // Desactivar el botón si está cargando
+                className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white ${
+                  isLoading ? 'bg-gray-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500'
+                } transition-colors duration-200`}
               >
-                Iniciar sesión
+                {isLoading ? 'Cargando...' : 'Iniciar sesión'}
               </button>
             </div>
 

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { User, Mail, Lock, MapPin, Phone, Recycle, TreePine, Leaf } from 'lucide-react';
+import axios from 'axios'; // Importar axios para las peticiones HTTP
+
+const API_BASE_URL = 'http://localhost:8000/api';
 
 interface RegisterScreenProps {
-  onRegister: (userData: any) => void;
   onSwitchToLogin: () => void;
 }
 
-const RegisterScreen: React.FC<RegisterScreenProps> = ({ onRegister, onSwitchToLogin }) => {
+const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSwitchToLogin }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -18,6 +20,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onRegister, onSwitchToL
     role: 'user' as 'user' | 'collector'
   });
 
+  const [message, setMessage] = useState(''); // Estado para mensajes de éxito o error
+  const [isLoading, setIsLoading] = useState(false); // Estado para controlar el botón de carga
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
@@ -25,13 +30,54 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onRegister, onSwitchToL
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setMessage(''); // Limpiar mensajes anteriores
+    setIsLoading(true); // Activar el estado de carga
+    
     if (formData.password !== formData.confirmPassword) {
       alert('Las contraseñas no coinciden');
       return;
     }
-    onRegister(formData);
+    try {
+      // Mapear el rol a la ID de tu base de datos
+      const rolId = formData.role === 'user' ? 2 : 3;
+      // Nota: Aquí se asume que las localidades tienen una ID. Si tu API espera
+      // un string para la localidad, deberás ajustar el payload.
+      // Por ahora, el Rol_Id es 2 para Usuario y 3 para Colector, y Loc_Id es 1.
+      const payload = {
+        Usu_Nombre: formData.fullName,
+        Usu_Correo: formData.email,
+        Usu_Contraseña: formData.password,
+        Usu_Direccion: formData.address,
+        Usu_Telefono: formData.phone,
+        Loc_Id: 1, // Asume una ID de localidad por ahora, debes ajustarlo si es dinámico
+        Rol_Id: rolId,
+      };
+
+      const response = await axios.post(`${API_BASE_URL}/registrar`, payload);
+
+      if (response.status === 201) {
+        const { message, usuario } = response.data;
+        setMessage(message);
+        console.log('Usuario registrado:', usuario);
+        
+        // Opcional: Limpiar el formulario o redirigir al login
+        // setFormData({ ... });
+        // onSwitchToLogin();
+      }
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        const errorMessage = error.response.data.message || 'Error desconocido al registrarse.';
+        setMessage(`Error: ${errorMessage}`);
+        console.error('Detalles del error:', error.response.data);
+      } else {
+        setMessage('Error de conexión. Asegúrate de que el servidor está funcionando.');
+        console.error('Error de red o desconocido:', error);
+      }
+    } finally {
+      setIsLoading(false); // Desactivar el estado de carga al terminar
+    }
   };
 
   return (
@@ -97,6 +143,15 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onRegister, onSwitchToL
               Regístrate para empezar a gestionar tus recolecciones
             </p>
           </div>
+
+          {/* Mensaje de estado */}
+          {message && (
+            <div className={`p-4 rounded-lg text-center font-semibold ${
+              message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+            }`}>
+              {message}
+            </div>
+          )}
 
           <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
             <div>
@@ -269,9 +324,10 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onRegister, onSwitchToL
             <div>
               <button
                 type="submit"
+                disabled={isLoading} // Desactivar el botón si está cargando
                 className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-colors duration-200"
               >
-                Registrarse
+                {isLoading ? 'Cargando...' : 'Registrarse'}
               </button>
             </div>
 

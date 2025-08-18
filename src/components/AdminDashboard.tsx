@@ -1,9 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios'; // Importar axios
 import { Users, BarChart3, Settings, Search, Plus, Edit, Trash2, LogOut, Menu, X, Recycle, TrendingUp, Calendar, Award, Building2, Calculator, MapPin, Download, Filter } from 'lucide-react';
 
 interface AdminDashboardProps {
   user: { name: string; role: string } | null;
   onLogout: () => void;
+}
+
+interface Collector {
+  Emp_Id: number;
+  Emp_Nombre: string;
+  Emp_Telefono: string;
+  Emp_Correo: string;
+  Emp_Direccion: string;
 }
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onLogout }) => {
@@ -21,6 +30,27 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onLogout }) => {
   });
   const [generatedReport, setGeneratedReport] = useState<any>(null);
 
+  // Estado para los recolectores, inicialmente vacío
+  const [collectors, setCollectors] = useState<Collector[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Usar useEffect para hacer la llamada a la API cuando el componente se monte
+  useEffect(() => {
+    const fetchCollectors = async () => {
+      try {
+        const response = await axios.get('TU_URL_DE_API_PHP/api/empresas-recolectoras'); // Usar axios.get()
+        setCollectors(response.data); // Axios coloca los datos en la propiedad .data
+      } catch (error) {
+        setError("No se pudo cargar la información de las empresas recolectoras.");
+        console.error("Error fetching collectors:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCollectors();
+  }, []); // El array de dependencias vacío asegura que se ejecute solo una vez al montar el componente
+
   const menuItems = [
     { id: 'overview', label: 'Resumen', icon: BarChart3 },
     { id: 'users', label: 'Gestionar usuarios', icon: Users },
@@ -36,12 +66,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onLogout }) => {
     { id: 3, name: 'Carlos López', email: 'carlos@email.com', phone: '+52 555 9012', locality: 'Sur', collections: 8, points: 650, status: 'Inactivo', subscribed: false },
     { id: 4, name: 'Ana Rodríguez', email: 'ana@email.com', phone: '+52 555 3456', locality: 'Este', collections: 31, points: 2100, status: 'Activo', subscribed: true },
     { id: 5, name: 'Luis Martínez', email: 'luis@email.com', phone: '+52 555 7890', locality: 'Oeste', collections: 12, points: 980, status: 'Activo', subscribed: true },
-  ];
-
-  const mockCollectors = [
-    { id: 1, name: 'EcoRecolecta SA', email: 'contacto@ecorecolecta.com', phone: '+52 555 0001', serviceAreas: ['Centro', 'Norte'], wasteTypes: ['organicos', 'inorganicos'] },
-    { id: 2, name: 'Verde Limpio', email: 'info@verdelimpio.com', phone: '+52 555 0002', serviceAreas: ['Sur', 'Este'], wasteTypes: ['inorganicos', 'peligrosos'] },
-    { id: 3, name: 'Recicladores Unidos', email: 'admin@recicladoresunidos.com', phone: '+52 555 0003', serviceAreas: ['Oeste'], wasteTypes: ['organicos', 'inorganicos', 'peligrosos'] },
   ];
 
   const mockReportData = {
@@ -323,6 +347,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onLogout }) => {
                 </button>
               </div>
 
+              {loading && <p>Cargando empresas...</p>}
+              {error && <p className="text-red-500">{error}</p>}
+
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
@@ -345,40 +372,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onLogout }) => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {mockCollectors.map((collector) => (
-                      <tr key={collector.id} className="hover:bg-gray-50">
+                    {collectors.map((collector) => (
+                      <tr key={collector.Emp_Id} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center">
-                              <Building2 size={20} className="text-white" />
-                            </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">{collector.name}</div>
-                              <div className="text-sm text-gray-500">ID: {collector.id}</div>
-                            </div>
-                          </div>
+                          <div className="text-sm font-medium text-gray-900">{collector.Emp_Id}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{collector.email}</div>
-                          <div className="text-sm text-gray-500">{collector.phone}</div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex flex-wrap gap-1">
-                            {collector.serviceAreas.map((area, index) => (
-                              <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                {area}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex flex-wrap gap-1">
-                            {collector.wasteTypes.map((type, index) => (
-                              <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                                {type}
-                              </span>
-                            ))}
-                          </div>
+                          <div className="text-sm text-gray-900">{collector.Emp_Nombre}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <div className="flex items-center space-x-2">
